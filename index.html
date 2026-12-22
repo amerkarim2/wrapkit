@@ -3,330 +3,431 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>WrapKit — HTML to Android app, in your browser</title>
-<meta name="description" content="Turn any HTML file into a real Android Studio project and an installable web app. Runs entirely in your browser.">
-<meta name="theme-color" content="#0b2b22">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%2316b981'/%3E%3Crect x='20' y='12' width='24' height='40' rx='6' fill='%23f5fbf7'/%3E%3Crect x='27' y='44' width='10' height='3' rx='1.5' fill='%2316b981'/%3E%3C/svg%3E">
+<title>WrapKit — turn an HTML file into an Android app</title>
+<meta name="description" content="Drop an HTML page and WrapKit writes the whole Android Studio project for you: manifest, Gradle files, icons, splash, offline assets. Plus an installable web app. Runs in the browser.">
+<meta name="theme-color" content="#f7faf9">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%2310b981'/%3E%3Crect x='21' y='13' width='22' height='38' rx='6' fill='%23f7faf9'/%3E%3Crect x='28' y='44' width='8' height='3' rx='1.5' fill='%2310b981'/%3E%3C/svg%3E">
 <style>
+/* ===== AK tool system · tokens (identical across WrapKit, DiffSmith, Fleet) ===== */
 :root{
-  --bg:#f4faf6; --panel:#ffffff; --ink:#0b2b22; --ink-2:#3c5a50; --ink-3:#7a938a;
-  --line:#dcebe2; --line-2:#eaf4ee; --mint:#16b981; --mint-deep:#0e8f63; --lime:#c6f36b;
-  --coral:#ff6b4a; --sun:#ffc93c; --violet:#7c5cff;
-  --r:20px; --r-s:12px; --shadow:0 1px 2px rgba(11,43,34,.05),0 12px 32px -12px rgba(11,43,34,.18);
-  --mono:ui-monospace,SFMono-Regular,"JetBrains Mono",Menlo,Consolas,monospace;
-  --sans:"Segoe UI",system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif;
-}
-*{box-sizing:border-box}
-html,body{margin:0;padding:0}
-body{
-  background:
-    radial-gradient(1100px 520px at 8% -10%, #e2fbee 0%, rgba(226,251,238,0) 60%),
-    radial-gradient(900px 480px at 100% 0%, #f6ffe6 0%, rgba(246,255,230,0) 55%),
-    var(--bg);
-  color:var(--ink); font-family:var(--sans); font-size:15px; line-height:1.55;
-  -webkit-font-smoothing:antialiased;
-}
-a{color:var(--mint-deep)}
-button{font-family:inherit}
-.wrap{max-width:1180px;margin:0 auto;padding:0 20px 80px}
+  --font-sans:"Segoe UI",system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif;
+  --font-mono:ui-monospace,SFMono-Regular,"JetBrains Mono",Menlo,Consolas,monospace;
 
-/* header */
-.top{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:22px 0 10px}
-.brand{display:flex;align-items:center;gap:11px;font-weight:750;letter-spacing:-.02em;font-size:19px}
-.mark{width:34px;height:34px;border-radius:11px;background:linear-gradient(150deg,var(--mint),#0a9d6b);display:grid;place-items:center;box-shadow:0 6px 16px -6px rgba(22,185,129,.8)}
-.mark svg{display:block}
-.brand small{display:block;font-weight:500;font-size:11px;color:var(--ink-3);letter-spacing:.14em;text-transform:uppercase;margin-top:-2px}
-.top-right{display:flex;align-items:center;gap:10px}
-.pill{display:inline-flex;align-items:center;gap:7px;background:#fff;border:1px solid var(--line);border-radius:999px;padding:7px 13px;font-size:12.5px;color:var(--ink-2);font-weight:600}
-.dot{width:7px;height:7px;border-radius:50%;background:var(--mint);box-shadow:0 0 0 3px rgba(22,185,129,.16)}
-.icon-btn{width:38px;height:38px;border-radius:12px;border:1px solid var(--line);background:#fff;color:var(--ink-2);display:grid;place-items:center;cursor:pointer;transition:.16s}
-.icon-btn:hover{border-color:#bfe3d1;color:var(--ink);transform:translateY(-1px)}
-.icon-btn[aria-pressed="false"]{opacity:.55}
+  --t-display:clamp(33px,5vw,58px);
+  --t-h1:clamp(23px,2.6vw,31px);
+  --t-h2:19px;
+  --t-h3:15px;
+  --t-body:14.5px;
+  --t-small:13px;
+  --t-micro:11px;
+  --lh-tight:1.04; --lh-snug:1.28; --lh-body:1.6;
+  --tr-tight:-.035em; --tr-snug:-.015em; --tr-wide:.12em;
+
+  --s-1:4px; --s-2:8px; --s-3:12px; --s-4:16px; --s-5:24px; --s-6:32px; --s-7:48px; --s-8:72px;
+
+  --r-xs:8px; --r-sm:10px; --r-md:14px; --r-lg:20px; --r-xl:28px; --r-pill:999px;
+
+  --ink:#141319; --ink-2:#454351; --ink-3:#8b8898; --ink-4:#bab7c6;
+  --line:#e7e4ee; --line-2:#f1eff7;
+  --surface:#fff; --surface-2:#fbfaff; --surface-3:#f5f3fb;
+
+  --ease:cubic-bezier(.2,.7,.3,1); --dur:.18s;
+  --sh-1:0 1px 2px rgba(20,19,25,.05);
+  --sh-2:0 1px 2px rgba(20,19,25,.05),0 14px 30px -20px rgba(20,19,25,.4);
+  --sh-3:0 26px 60px -32px rgba(20,19,25,.55);
+}
+
+/* ===== AK tool system · components ===== */
+*,*::before,*::after{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;font-family:var(--font-sans);font-size:var(--t-body);line-height:var(--lh-body);color:var(--ink);background:var(--surface-2);-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+h1,h2,h3,h4,p,ul,ol,figure{margin:0}
+ul,ol{padding:0;list-style:none}
+a{color:inherit;text-decoration:none}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+input,textarea,select{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:6px}
+::selection{background:var(--accent-soft);color:var(--accent-ink)}
+@media (prefers-reduced-motion:reduce){*{animation-duration:.001ms!important;transition-duration:.001ms!important}}
+
+/* topbar */
+.topbar{position:sticky;top:0;z-index:30;display:flex;align-items:center;gap:var(--s-3);padding:var(--s-3) clamp(16px,4vw,40px);background:color-mix(in srgb,var(--surface) 84%,transparent);backdrop-filter:blur(14px) saturate(1.4);border-bottom:1px solid var(--line-2)}
+.brand{display:flex;align-items:center;gap:10px;font-weight:750;font-size:17px;letter-spacing:var(--tr-tight)}
+.brand .mark{width:32px;height:32px;border-radius:10px;display:grid;place-items:center;background:linear-gradient(150deg,var(--accent),var(--accent-ink));box-shadow:0 8px 18px -10px var(--accent);flex:0 0 auto}
+.brand .mark svg{display:block}
+.brand small{display:block;font-size:10px;font-weight:650;letter-spacing:var(--tr-wide);text-transform:uppercase;color:var(--ink-3);margin-top:-2px}
+.topbar .grow{flex:1}
+.nav{display:flex;align-items:center;gap:2px}
+.nav a,.nav button{padding:7px 11px;border-radius:var(--r-sm);font-size:var(--t-small);font-weight:600;color:var(--ink-2);transition:background var(--dur) var(--ease),color var(--dur) var(--ease)}
+.nav a:hover,.nav button:hover{background:var(--surface-3);color:var(--ink)}
 
 /* hero */
-.hero{padding:34px 0 26px;max-width:820px}
-.eyebrow{display:inline-flex;align-items:center;gap:8px;font-size:12px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--mint-deep);background:#e6f9f0;border-radius:999px;padding:6px 12px}
-h1{font-size:clamp(30px,5vw,52px);line-height:1.04;letter-spacing:-.035em;margin:16px 0 14px;font-weight:800}
-h1 em{font-style:normal;background:linear-gradient(100deg,var(--mint) 10%,#5fd60f 90%);-webkit-background-clip:text;background-clip:text;color:transparent}
-.hero p{margin:0;color:var(--ink-2);font-size:17px;max-width:640px}
-.hero .facts{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
-.fact{background:#fff;border:1px solid var(--line);border-radius:999px;padding:6px 12px;font-size:12.5px;font-weight:600;color:var(--ink-2)}
-
-/* layout */
-.grid{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:18px;align-items:start}
-.col{display:grid;gap:18px;min-width:0}
-.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow);overflow:hidden}
-.card-h{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:15px 18px;border-bottom:1px solid var(--line-2)}
-.card-h h2{margin:0;font-size:14px;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-3);font-weight:750}
-.card-h .hint{font-size:12.5px;color:var(--ink-3)}
-.card-b{padding:18px}
-
-/* tabs */
-.tabs{display:flex;gap:4px;background:#f1f7f3;border-radius:12px;padding:4px}
-.tabs button{flex:1;border:0;background:transparent;border-radius:9px;padding:9px 10px;font-size:13.5px;font-weight:650;color:var(--ink-3);cursor:pointer;transition:.15s}
-.tabs button[aria-selected="true"]{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(11,43,34,.12)}
-.tabpane{display:none;margin-top:14px}
-.tabpane.on{display:block}
-
-/* drop */
-.drop{border:2px dashed #cfe6da;border-radius:16px;padding:26px 18px;text-align:center;background:#fbfefc;transition:.18s;cursor:pointer}
-.drop.hot{border-color:var(--mint);background:#effbf5}
-.drop svg{opacity:.85}
-.drop b{display:block;margin:8px 0 3px;font-size:15px}
-.drop span{font-size:12.5px;color:var(--ink-3)}
-
-textarea, input[type=text]{width:100%;border:1px solid var(--line);border-radius:12px;padding:11px 12px;font-size:13.5px;color:var(--ink);background:#fff;font-family:var(--sans);transition:.15s}
-textarea{font-family:var(--mono);font-size:12.5px;line-height:1.5;resize:vertical;min-height:150px}
-textarea:focus,input[type=text]:focus{outline:0;border-color:var(--mint);box-shadow:0 0 0 3px rgba(22,185,129,.14)}
-label.f{display:block;font-size:12px;font-weight:700;color:var(--ink-2);margin:0 0 5px;letter-spacing:.02em}
-.field{margin-bottom:12px}
-.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-.row{display:flex;gap:10px;align-items:center}
-.switch{display:flex;align-items:center;gap:10px;padding:9px 11px;border:1px solid var(--line);border-radius:12px;cursor:pointer;user-select:none;font-size:13px;font-weight:600;color:var(--ink-2)}
-.switch input{appearance:none;width:36px;height:21px;border-radius:99px;background:#dbe9e1;position:relative;cursor:pointer;transition:.18s;flex:0 0 auto;margin:0}
-.switch input:checked{background:var(--mint)}
-.switch input::after{content:"";position:absolute;top:2.5px;left:2.5px;width:16px;height:16px;border-radius:50%;background:#fff;transition:.18s;box-shadow:0 1px 2px rgba(0,0,0,.2)}
-.switch input:checked::after{transform:translateX(15px)}
-select{width:100%;border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:13.5px;background:#fff;color:var(--ink);font-family:inherit}
-.swatches{display:flex;gap:7px;flex-wrap:wrap}
-.sw{width:26px;height:26px;border-radius:8px;border:2px solid #fff;box-shadow:0 0 0 1px var(--line);cursor:pointer}
-.sw.on{box-shadow:0 0 0 2px var(--ink)}
-input[type=color]{width:38px;height:30px;border:1px solid var(--line);border-radius:9px;background:#fff;padding:2px;cursor:pointer}
+.hero{padding:clamp(36px,7vw,84px) clamp(16px,4vw,40px) clamp(24px,4vw,44px);max-width:1240px;margin:0 auto}
+.eyebrow{display:inline-flex;align-items:center;gap:8px;font-size:var(--t-micro);font-weight:800;letter-spacing:var(--tr-wide);text-transform:uppercase;color:var(--accent-ink);background:var(--accent-soft);border-radius:var(--r-pill);padding:6px 12px}
+.eyebrow .dot{width:6px;height:6px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 22%,transparent)}
+.display{font-size:var(--t-display);line-height:var(--lh-tight);letter-spacing:var(--tr-tight);font-weight:800;margin:var(--s-4) 0 var(--s-4);max-width:19ch}
+.display em{font-style:normal;color:var(--accent-ink);position:relative;white-space:nowrap}
+.display em::after{content:"";position:absolute;left:0;right:0;bottom:.06em;height:.09em;border-radius:2px;background:linear-gradient(90deg,var(--accent),transparent);opacity:.55}
+.lede{font-size:clamp(15px,1.5vw,18px);line-height:1.62;color:var(--ink-2);max-width:60ch}
+.hero-actions{display:flex;flex-wrap:wrap;gap:var(--s-2);margin-top:var(--s-5)}
+.meta-row{display:flex;flex-wrap:wrap;gap:var(--s-2) var(--s-5);margin-top:var(--s-6);padding-top:var(--s-4);border-top:1px solid var(--line-2)}
+.meta-item{display:flex;align-items:center;gap:8px;font-size:var(--t-small);color:var(--ink-2);font-weight:600}
+.meta-item svg{color:var(--accent-ink);flex:0 0 auto}
 
 /* buttons */
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:0;border-radius:13px;padding:12px 18px;font-size:14px;font-weight:700;cursor:pointer;transition:.16s;letter-spacing:-.01em}
-.btn:active{transform:translateY(1px)}
-.btn-primary{background:linear-gradient(150deg,#19c489,#0b9a67);color:#fff;box-shadow:0 10px 22px -12px rgba(11,154,103,.9)}
-.btn-primary:hover{filter:brightness(1.05)}
-.btn-dark{background:var(--ink);color:#fff}
-.btn-ghost{background:#fff;border:1px solid var(--line);color:var(--ink-2)}
-.btn-ghost:hover{border-color:#bfe3d1;color:var(--ink)}
-.btn[disabled]{opacity:.45;cursor:not-allowed;box-shadow:none}
-.btn-block{width:100%}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border-radius:var(--r-md);padding:10px 16px;font-size:var(--t-small);font-weight:700;letter-spacing:var(--tr-snug);border:1px solid transparent;transition:transform var(--dur) var(--ease),background var(--dur) var(--ease),border-color var(--dur) var(--ease),box-shadow var(--dur) var(--ease),color var(--dur) var(--ease);white-space:nowrap}
+.btn:hover{transform:translateY(-1px)}
+.btn:active{transform:translateY(0)}
+.btn--primary{background:var(--accent);color:#fff;box-shadow:0 10px 22px -14px var(--accent)}
+.btn--primary:hover{background:var(--accent-ink)}
+.btn--ghost{background:var(--surface);border-color:var(--line);color:var(--ink-2)}
+.btn--ghost:hover{border-color:var(--ink-4);color:var(--ink)}
+.btn--dark{background:var(--ink);color:#fff}
+.btn--lg{padding:13px 22px;font-size:var(--t-body);border-radius:var(--r-lg)}
+.btn--sm{padding:6px 10px;font-size:12px;border-radius:var(--r-sm)}
+.btn[disabled],.btn[aria-disabled="true"]{opacity:.45;cursor:not-allowed;transform:none;box-shadow:none}
+.btn .spin{width:14px;height:14px;border-radius:50%;border:2px solid rgba(255,255,255,.4);border-top-color:#fff;animation:spin .7s linear infinite}
+.btn--ghost .spin{border-color:var(--line);border-top-color:var(--accent)}
+@keyframes spin{to{transform:rotate(360deg)}}
+.icon-btn{width:36px;height:36px;border-radius:var(--r-sm);display:grid;place-items:center;border:1px solid var(--line);background:var(--surface);color:var(--ink-2);transition:all var(--dur) var(--ease)}
+.icon-btn:hover{border-color:var(--ink-4);color:var(--ink);transform:translateY(-1px)}
 
-/* phone */
-.phone-wrap{display:grid;place-items:center;padding:20px 18px 24px;background:
-  linear-gradient(180deg,#f7fdf9,#eef8f2)}
-.phone{width:100%;max-width:270px;aspect-ratio:9/19;border-radius:30px;background:#0b2b22;padding:9px;box-shadow:0 24px 50px -24px rgba(11,43,34,.55),0 0 0 1px #d7e8de}
-.phone.land{aspect-ratio:19/9;max-width:100%}
-.screen{position:relative;width:100%;height:100%;border-radius:22px;overflow:hidden;background:#fff}
-.screen iframe{width:100%;height:100%;border:0;display:block;background:#fff}
-.screen .notch{position:absolute;top:6px;left:50%;transform:translateX(-50%);width:64px;height:16px;border-radius:99px;background:#0b2b22;z-index:2;opacity:.9}
-.screen .empty{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:22px;color:var(--ink-3);font-size:12.5px;line-height:1.6}
-.screen .empty b{display:block;color:var(--ink-2);font-size:13.5px;margin-bottom:4px}
-.phone-bar{display:flex;justify-content:center;gap:8px;padding:0 18px 18px}
-.chip{border:1px solid var(--line);background:#fff;border-radius:999px;padding:6px 12px;font-size:12px;font-weight:650;color:var(--ink-2);cursor:pointer}
-.chip.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+/* chips + pills */
+.chip{display:inline-flex;align-items:center;gap:7px;background:var(--surface);border:1px solid var(--line);border-radius:var(--r-pill);padding:6px 12px;font-size:12px;font-weight:650;color:var(--ink-2)}
+.pill{display:inline-flex;align-items:center;gap:5px;font-size:10.5px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;padding:3px 8px;border-radius:var(--r-pill);background:var(--surface-3);color:var(--ink-2)}
+.kbd{display:inline-flex;align-items:center;justify-content:center;min-width:20px;height:20px;padding:0 5px;border-radius:6px;border:1px solid var(--line);border-bottom-width:2px;background:var(--surface);font-family:var(--font-mono);font-size:10.5px;color:var(--ink-2)}
 
-/* outputs */
-.out{display:grid;gap:14px}
-.outcard{border:1px solid var(--line);border-radius:16px;padding:16px;background:linear-gradient(180deg,#fff,#fbfefc)}
-.outcard.ready{border-color:#bfe3d1;background:linear-gradient(180deg,#f6fdf9,#eefbf4)}
-.outcard h3{margin:0 0 4px;font-size:16px;letter-spacing:-.01em;display:flex;align-items:center;gap:8px}
-.outcard p{margin:0 0 12px;font-size:13px;color:var(--ink-2)}
-.tag{font-size:10.5px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;padding:3px 8px;border-radius:99px}
-.tag.now{background:#dff8ea;color:#087a52}
-.tag.build{background:#fff1d6;color:#9a6400}
-.meta{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
-.meta span{font-family:var(--mono);font-size:11px;color:var(--ink-3);background:#f2f8f4;border-radius:6px;padding:3px 7px}
-pre.cmd{background:#0b2b22;color:#d8f7e7;border-radius:12px;padding:12px 13px;font-family:var(--mono);font-size:12px;line-height:1.7;overflow:auto;margin:10px 0 0;white-space:pre-wrap}
-pre.cmd b{color:var(--lime);font-weight:600}
-.files{margin-top:12px;border-top:1px dashed var(--line);padding-top:10px}
-.files .frow{display:flex;align-items:center;gap:8px;padding:5px 0;font-family:var(--mono);font-size:11.5px;color:var(--ink-2);border-bottom:1px dotted #eef6f1;cursor:pointer}
-.files .frow:hover{color:var(--ink)}
-.files .frow .sz{margin-left:auto;color:var(--ink-3);font-size:10.5px}
-.files .frow .ft{width:8px;height:8px;border-radius:2px;flex:0 0 auto}
-.viewer{margin-top:10px;background:#0b2b22;color:#cfeee0;border-radius:12px;padding:12px;font-family:var(--mono);font-size:11.5px;line-height:1.6;max-height:280px;overflow:auto;white-space:pre-wrap;word-break:break-word}
-.viewer[hidden]{display:none}
-.note{font-size:12px;color:var(--ink-3);margin-top:10px;line-height:1.6}
-.note b{color:var(--ink-2)}
-.warn{border-left:3px solid var(--coral);padding:8px 12px;background:#fff5f2;border-radius:0 10px 10px 0;font-size:12.5px;color:#8a3a24;margin-top:10px}
-.ok{border-left:3px solid var(--mint);padding:8px 12px;background:#f2fdf8;border-radius:0 10px 10px 0;font-size:12.5px;color:#0a6b49;margin-top:10px}
+/* surfaces */
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);box-shadow:var(--sh-1)}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);box-shadow:var(--sh-1);overflow:hidden}
+.panel-h{display:flex;align-items:center;gap:var(--s-2);padding:var(--s-3) var(--s-4);border-bottom:1px solid var(--line-2);min-height:46px}
+.panel-h h2{margin:0;font-size:var(--t-micro);font-weight:800;letter-spacing:var(--tr-wide);text-transform:uppercase;color:var(--ink-3)}
+.panel-h .hint{font-size:12px;color:var(--ink-3);font-weight:500}
+.panel-b{padding:var(--s-4)}
 
-/* icon preview */
-.iconbox{display:flex;align-items:center;gap:12px}
-.iconprev{width:60px;height:60px;border-radius:16px;background:#e9f7ef;display:grid;place-items:center;overflow:hidden;border:1px solid var(--line);flex:0 0 auto}
-.iconprev img,.iconprev canvas{width:100%;height:100%;object-fit:cover}
+/* fields */
+.field{display:block;margin-bottom:var(--s-3)}
+.label{display:block;font-size:12px;font-weight:700;color:var(--ink-2);margin-bottom:6px}
+.input,.select{width:100%;border:1px solid var(--line);border-radius:var(--r-sm);padding:10px 12px;font-size:var(--t-small);background:var(--surface);color:var(--ink);transition:border-color var(--dur) var(--ease),box-shadow var(--dur) var(--ease)}
+.input:hover,.select:hover{border-color:var(--ink-4)}
+.input:focus,.select:focus{outline:0;border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+textarea.input{font-family:var(--font-mono);line-height:1.55;resize:vertical}
+.switch{display:flex;align-items:center;gap:10px;padding:9px 11px;border:1px solid var(--line);border-radius:var(--r-sm);cursor:pointer;font-size:12.5px;font-weight:600;color:var(--ink-2);background:var(--surface);transition:border-color var(--dur) var(--ease)}
+.switch:hover{border-color:var(--ink-4)}
+.switch input{appearance:none;width:34px;height:20px;border-radius:var(--r-pill);background:var(--line);position:relative;transition:background var(--dur) var(--ease);flex:0 0 auto;margin:0;cursor:pointer}
+.switch input:checked{background:var(--accent)}
+.switch input::after{content:"";position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:#fff;transition:transform var(--dur) var(--ease);box-shadow:0 1px 2px rgba(0,0,0,.25)}
+.switch input:checked::after{transform:translateX(14px)}
 
-/* footer */
-footer{margin-top:40px;padding-top:22px;border-top:1px solid var(--line);display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:center;color:var(--ink-3);font-size:12.5px}
-footer b{color:var(--ink-2)}
-.toast{position:fixed;left:50%;bottom:26px;transform:translate(-50%,20px);background:var(--ink);color:#fff;padding:12px 18px;border-radius:14px;font-size:13.5px;font-weight:600;opacity:0;pointer-events:none;transition:.25s;z-index:50;box-shadow:0 18px 40px -18px rgba(0,0,0,.6)}
+/* states */
+.empty{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:var(--s-2);padding:var(--s-7) var(--s-4);text-align:center;color:var(--ink-3)}
+.empty-ic{width:44px;height:44px;border-radius:var(--r-md);display:grid;place-items:center;background:var(--surface-3);color:var(--ink-4);margin-bottom:var(--s-1)}
+.empty b{display:block;color:var(--ink);font-size:var(--t-h3);font-weight:700;letter-spacing:var(--tr-snug)}
+.empty span{font-size:var(--t-small);max-width:34ch;line-height:1.6}
+.empty .btn{margin-top:var(--s-3)}
+.skel{background:linear-gradient(90deg,var(--line-2) 25%,var(--surface-3) 37%,var(--line-2) 63%);background-size:400% 100%;animation:shimmer 1.4s var(--ease) infinite;border-radius:6px}
+@keyframes shimmer{0%{background-position:100% 0}100%{background-position:-100% 0}}
+.progress{height:6px;border-radius:var(--r-pill);background:var(--line-2);overflow:hidden}
+.progress i{display:block;height:100%;border-radius:inherit;background:linear-gradient(90deg,var(--accent),var(--accent-2,var(--accent)));transition:width .4s var(--ease)}
+
+/* toast + sheet */
+.toast{position:fixed;left:50%;bottom:var(--s-5);transform:translate(-50%,14px);background:var(--ink);color:#fff;padding:11px 16px;border-radius:var(--r-md);font-size:var(--t-small);font-weight:600;opacity:0;pointer-events:none;transition:opacity var(--dur) var(--ease),transform var(--dur) var(--ease);z-index:80;box-shadow:var(--sh-3);max-width:min(90vw,420px);text-align:center}
 .toast.on{opacity:1;transform:translate(-50%,0)}
-@media(max-width:900px){.grid{grid-template-columns:1fr}.hero{padding-top:20px}}
-@media(max-width:520px){.two{grid-template-columns:1fr}.wrap{padding:0 14px 60px}.top{padding:16px 0 6px}.card-b{padding:14px}}
+.sheet{position:fixed;inset:0;background:rgba(20,19,25,.44);backdrop-filter:blur(3px);display:none;place-items:center;z-index:90;padding:var(--s-4)}
+.sheet.on{display:grid;animation:fade .16s var(--ease)}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+.sheet-box{background:var(--surface);border-radius:var(--r-xl);box-shadow:var(--sh-3);width:min(520px,100%);max-height:84vh;overflow:auto;padding:var(--s-5)}
+.sheet-box h3{font-size:var(--t-h2);letter-spacing:var(--tr-snug);margin-bottom:var(--s-1)}
+.sheet-box p{font-size:var(--t-small);color:var(--ink-3);margin-bottom:var(--s-4)}
+.sheet-row{display:flex;align-items:center;gap:var(--s-3);padding:9px 0;border-bottom:1px solid var(--line-2);font-size:var(--t-small)}
+.sheet-row:last-child{border-bottom:0}
+.sheet-row .keys{margin-left:auto;display:flex;gap:4px}
+
+/* reveal */
+.reveal{opacity:0;transform:translateY(14px);transition:opacity .5s var(--ease),transform .5s var(--ease)}
+.reveal.in{opacity:1;transform:none}
+
+/* scrollbars */
+*{scrollbar-width:thin;scrollbar-color:var(--line) transparent}
+*::-webkit-scrollbar{width:10px;height:10px}
+*::-webkit-scrollbar-thumb{background:var(--line);border-radius:99px;border:3px solid transparent;background-clip:content-box}
+*::-webkit-scrollbar-thumb:hover{background:var(--ink-4);background-clip:content-box}
+
+:root{
+  --accent:#10b981; --accent-ink:#0a7d5c; --accent-soft:#e5f8f0; --accent-2:#7be3b6;
+  --surface-2:#f7faf9; --surface-3:#eef6f2; --line:#e2ece7; --line-2:#edf5f1;
+}
+/* ==== wrapkit app ==== */
+.wrap{max-width:1240px;margin:0 auto;padding:0 clamp(16px,4vw,40px) clamp(48px,7vw,96px)}
+.work{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:var(--s-4);align-items:start;scroll-margin-top:84px}
+.col{display:grid;gap:var(--s-4);min-width:0}
+.sticky{position:sticky;top:80px}
+.tabs{display:flex;gap:3px;background:var(--surface-3);border-radius:var(--r-md);padding:4px}
+.tabs button{flex:1;border-radius:var(--r-sm);padding:9px 10px;font-size:12.5px;font-weight:700;color:var(--ink-3);transition:all var(--dur) var(--ease)}
+.tabs button:hover{color:var(--ink-2)}
+.tabs button[aria-selected="true"]{background:var(--surface);color:var(--ink);box-shadow:var(--sh-1)}
+.tabpane{display:none;margin-top:var(--s-4)}
+.tabpane.on{display:block;animation:fade .2s var(--ease)}
+.drop{position:relative;border:1.5px dashed var(--line);border-radius:var(--r-md);padding:var(--s-6) var(--s-4);text-align:center;background:var(--surface-2);cursor:pointer;transition:border-color var(--dur) var(--ease),background var(--dur) var(--ease),transform var(--dur) var(--ease)}
+.drop:hover{border-color:var(--accent);background:var(--accent-soft)}
+.drop.hot{border-color:var(--accent);background:var(--accent-soft);transform:scale(1.005)}
+.drop .drop-ic{width:44px;height:44px;border-radius:var(--r-md);display:grid;place-items:center;margin:0 auto var(--s-2);background:var(--surface);border:1px solid var(--line);color:var(--accent-ink)}
+.drop b{display:block;font-size:var(--t-h3);letter-spacing:var(--tr-snug);margin-bottom:3px}
+.drop span{font-size:12.5px;color:var(--ink-3)}
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:var(--s-3)}
+.row{display:flex;gap:var(--s-2);align-items:center}
+.swatches{display:flex;gap:7px;flex-wrap:wrap}
+.sw{width:26px;height:26px;border-radius:var(--r-xs);border:2px solid var(--surface);box-shadow:0 0 0 1px var(--line);cursor:pointer;transition:transform var(--dur) var(--ease),box-shadow var(--dur) var(--ease)}
+.sw:hover{transform:scale(1.08)}
+.sw.on{box-shadow:0 0 0 2px var(--ink)}
+input[type=color]{width:40px;height:38px;border:1px solid var(--line);border-radius:var(--r-sm);background:var(--surface);padding:3px;cursor:pointer}
+.iconbox{display:flex;align-items:center;gap:var(--s-3)}
+.iconprev{width:56px;height:56px;border-radius:var(--r-md);background:var(--surface-3);display:grid;place-items:center;overflow:hidden;border:1px solid var(--line);flex:0 0 auto}
+.iconprev img,.iconprev canvas{width:100%;height:100%;object-fit:cover}
+.note{font-size:12px;color:var(--ink-3);line-height:1.6}
+.warn,.ok{border-radius:0 var(--r-sm) var(--r-sm) 0;padding:8px 12px;font-size:12.5px;margin-top:var(--s-2);border-left:3px solid}
+.warn{border-color:#f0a92c;background:#fff8e9;color:#7a5200}
+.ok{border-color:var(--accent);background:var(--accent-soft);color:var(--accent-ink)}
+.phone-wrap{display:grid;place-items:center;padding:var(--s-4);background:radial-gradient(420px 220px at 50% 0%,var(--accent-soft),transparent 70%),var(--surface-2)}
+.phone{width:100%;max-width:258px;aspect-ratio:9/19;border-radius:32px;background:#0d1714;padding:8px;box-shadow:0 30px 60px -34px rgba(13,23,20,.65),0 0 0 1px var(--line);transition:aspect-ratio .3s var(--ease),max-width .3s var(--ease)}
+.phone.land{aspect-ratio:19/9;max-width:100%}
+.screen{position:relative;width:100%;height:100%;border-radius:24px;overflow:hidden;background:#fff}
+.screen iframe{width:100%;height:100%;border:0;display:block;background:#fff}
+.screen .notch{position:absolute;top:7px;left:50%;transform:translateX(-50%);width:58px;height:14px;border-radius:99px;background:#0d1714;z-index:2}
+.phone-bar{display:flex;justify-content:center;padding:0 var(--s-4) var(--s-4)}
+.seg{display:flex;background:var(--surface-3);border-radius:var(--r-pill);padding:3px}
+.seg button{padding:6px 13px;border-radius:var(--r-pill);font-size:12px;font-weight:700;color:var(--ink-3);transition:all var(--dur) var(--ease)}
+.seg button.on{background:var(--surface);color:var(--ink);box-shadow:var(--sh-1)}
+.outpanel{margin-top:var(--s-4)}
+.out{display:grid;gap:var(--s-3)}
+@media(min-width:820px){.outpanel .out{grid-template-columns:1fr 1fr}.outpanel #honest{grid-column:1/-1}}
+.outcard{border:1px solid var(--line);border-radius:var(--r-md);padding:var(--s-4);background:var(--surface-2);transition:border-color var(--dur) var(--ease),background var(--dur) var(--ease)}
+.outcard.ready{border-color:color-mix(in srgb,var(--accent) 45%,var(--line));background:linear-gradient(180deg,var(--accent-soft),var(--surface) 70%)}
+.outcard h3{display:flex;align-items:center;gap:8px;font-size:var(--t-h3);letter-spacing:var(--tr-snug);margin-bottom:4px}
+.outcard p{font-size:12.5px;color:var(--ink-2);margin-bottom:var(--s-3)}
+.tag{font-size:10px;font-weight:800;letter-spacing:.07em;text-transform:uppercase;padding:3px 8px;border-radius:var(--r-pill)}
+.tag.now{background:var(--accent-soft);color:var(--accent-ink)}
+.tag.build{background:#fff3d9;color:#8a5a00}
+.meta{display:flex;flex-wrap:wrap;gap:5px;margin-top:var(--s-3)}
+.meta span{font-family:var(--font-mono);font-size:10.5px;color:var(--ink-3);background:var(--surface-3);border-radius:6px;padding:3px 7px}
+pre.cmd{background:#0d1714;color:#d7f7e8;border-radius:var(--r-sm);padding:12px 13px;font-family:var(--font-mono);font-size:11.5px;line-height:1.75;overflow:auto;margin:var(--s-3) 0 0;white-space:pre-wrap}
+pre.cmd b{color:#7be3b6;font-weight:600}
+.files{margin-top:var(--s-3);border-top:1px dashed var(--line);padding-top:var(--s-2)}
+.files .fhead{font-size:10.5px;color:var(--ink-3);padding:4px 0 8px;letter-spacing:.08em;text-transform:uppercase;font-weight:800}
+.frow{display:flex;align-items:center;gap:8px;padding:5px 0;font-family:var(--font-mono);font-size:11.5px;color:var(--ink-2);border-bottom:1px dotted var(--line-2);cursor:pointer;transition:color var(--dur) var(--ease)}
+.frow:hover{color:var(--ink)}
+.frow .sz{margin-left:auto;color:var(--ink-3);font-size:10.5px}
+.frow .ft{width:7px;height:7px;border-radius:2px;flex:0 0 auto}
+.viewer{margin-top:var(--s-2);background:#0d1714;color:#cdeee0;border-radius:var(--r-sm);padding:12px;font-family:var(--font-mono);font-size:11.5px;line-height:1.65;max-height:260px;overflow:auto;white-space:pre-wrap;word-break:break-word;animation:fade .2s var(--ease)}
+.viewer[hidden]{display:none}
+footer.site{border-top:1px solid var(--line);margin-top:var(--s-7);padding:var(--s-5) 0;display:flex;flex-wrap:wrap;gap:var(--s-2);justify-content:space-between;color:var(--ink-3);font-size:12.5px}
+footer.site b{color:var(--ink-2)}
+@media(max-width:960px){
+  .work{grid-template-columns:1fr}
+  .sticky{position:static}
+  .display{max-width:24ch}
+}
+@media(max-width:560px){
+  .grid-2{grid-template-columns:1fr}
+  .hero{padding-top:var(--s-6)}
+  .topbar .nav{display:none}
+  .phone{max-width:220px}
+  .btn--lg{padding:12px 18px}
+}
 </style>
 </head>
 <body>
-<div class="wrap">
-  <header class="top">
-    <div class="brand">
-      <span class="mark" aria-hidden="true">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><rect x="5" y="2" width="14" height="20" rx="3.4" stroke="#fff" stroke-width="2"/><circle cx="12" cy="18" r="1.3" fill="#fff"/></svg>
-      </span>
-      <span>WrapKit<small>by Amer Karim</small></span>
-    </div>
-    <div class="top-right">
-      <span class="pill"><span class="dot"></span> Runs offline in your browser</span>
-      <button class="icon-btn" id="soundBtn" aria-pressed="true" title="Sound on / off" aria-label="Toggle sound">
-        <svg width="17" height="17" viewBox="0 0 24 24" fill="none"><path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor"/><path d="M16.5 8.5a5 5 0 010 7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
-      </button>
-    </div>
-  </header>
+<header class="topbar">
+  <a class="brand" href="#top">
+    <span class="mark" aria-hidden="true"><svg width="17" height="17" viewBox="0 0 24 24" fill="none"><rect x="6" y="2.5" width="12" height="19" rx="3" stroke="#fff" stroke-width="2"/><circle cx="12" cy="17.6" r="1.2" fill="#fff"/></svg></span>
+    <span>WrapKit<small>by Amer Karim</small></span>
+  </a>
+  <span class="grow"></span>
+  <nav class="nav" aria-label="Sections">
+    <a href="#work">Workbench</a>
+    <a href="#how">How it works</a>
+    <button id="shortcutsBtn" type="button">Shortcuts <span class="kbd">?</span></button>
+  </nav>
+  <button class="icon-btn" id="soundBtn" aria-pressed="true" title="Sound on or off" aria-label="Toggle sound">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor"/><path d="M16.5 8.5a5 5 0 010 7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+  </button>
+</header>
 
+<main id="top">
   <section class="hero">
-    <span class="eyebrow">HTML → Android package</span>
-    <h1>Turn one HTML file into a <em>real Android app</em>.</h1>
-    <p>Drop your page, set a name and a package id, and WrapKit writes the whole Android Studio project for you: manifest, Gradle files, icons, splash, offline assets. Plus an installable web-app package. No computer, no Android Studio, nothing uploaded anywhere.</p>
-    <div class="facts">
-      <span class="fact">100% in-browser</span>
-      <span class="fact">No sign-up, no key</span>
-      <span class="fact">Real Gradle project</span>
-      <span class="fact">Icons generated for you</span>
+    <span class="eyebrow"><span class="dot"></span>HTML → Android package</span>
+    <h1 class="display">Turn one HTML file into a <em>real Android app</em>.</h1>
+    <p class="lede">Drop your page, set a name and a package id, and WrapKit writes the entire Android Studio project: manifest, Gradle files, icons, splash and your page inside the app. It also builds an installable web app. Nothing leaves this tab.</p>
+    <div class="hero-actions">
+      <a class="btn btn--primary btn--lg" href="#work">
+        Start building
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M5 12h13m0 0l-5-5m5 5l-5 5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </a>
+      <button class="btn btn--ghost btn--lg" id="heroSample">Try the sample page</button>
+    </div>
+    <div class="meta-row">
+      <span class="meta-item"><svg width="15" height="15" viewBox="0 0 24 24" fill="none"><path d="M12 3l7 3v6c0 4.4-3 7.6-7 9-4-1.4-7-4.6-7-9V6l7-3z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>Runs fully in your browser</span>
+      <span class="meta-item"><svg width="15" height="15" viewBox="0 0 24 24" fill="none"><path d="M4 7h16M4 12h16M4 17h10" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>No sign-up, no key</span>
+      <span class="meta-item"><svg width="15" height="15" viewBox="0 0 24 24" fill="none"><path d="M9 3h6v5l4 11a2 2 0 01-1.9 2.6H6.9A2 2 0 015 19L9 8V3z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>Real Gradle project</span>
+      <span class="meta-item"><svg width="15" height="15" viewBox="0 0 24 24" fill="none"><rect x="3.5" y="3.5" width="17" height="17" rx="4" stroke="currentColor" stroke-width="1.8"/><circle cx="12" cy="12" r="3.2" stroke="currentColor" stroke-width="1.8"/></svg>Icons generated for you</span>
     </div>
   </section>
 
-  <div class="grid">
-    <div class="col">
-      <section class="card">
-        <div class="card-h"><h2>1 · Your page</h2><span class="hint" id="srcHint">Nothing loaded yet</span></div>
-        <div class="card-b">
-          <div class="tabs" role="tablist">
-            <button role="tab" aria-selected="true" data-tab="file">Upload file</button>
-            <button role="tab" aria-selected="false" data-tab="paste">Paste HTML</button>
-            <button role="tab" aria-selected="false" data-tab="url">From URL</button>
-          </div>
-          <div class="tabpane on" id="pane-file">
-            <div class="drop" id="drop" tabindex="0" role="button" aria-label="Choose or drop an HTML file">
-              <svg width="30" height="30" viewBox="0 0 24 24" fill="none"><path d="M12 16V4m0 0L7.5 8.5M12 4l4.5 4.5" stroke="#16b981" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 15v3.2A1.8 1.8 0 005.8 20h12.4A1.8 1.8 0 0020 18.2V15" stroke="#0b2b22" stroke-width="1.7" stroke-linecap="round"/></svg>
-              <b>Drop your .html file here</b>
-              <span>or tap to choose it · one file, any size under 8 MB</span>
+  <div class="wrap">
+    <div class="work" id="work">
+      <div class="col">
+        <section class="panel reveal">
+          <div class="panel-h"><h2>1 · Your page</h2><span class="grow"></span><span class="hint" id="srcHint">Nothing loaded yet</span></div>
+          <div class="panel-b">
+            <div class="tabs" role="tablist">
+              <button role="tab" aria-selected="true" data-tab="file">Upload file</button>
+              <button role="tab" aria-selected="false" data-tab="paste">Paste HTML</button>
+              <button role="tab" aria-selected="false" data-tab="url">From URL</button>
             </div>
-            <input type="file" id="fileInput" accept=".html,.htm,text/html" hidden>
-            <div class="row" style="margin-top:12px;flex-wrap:wrap">
-              <button class="btn btn-ghost" id="sampleBtn">Load a sample page</button>
-              <button class="btn btn-ghost" id="clearBtn">Clear</button>
-            </div>
-          </div>
-          <div class="tabpane" id="pane-paste">
-            <label class="f" for="pasteArea">Your HTML</label>
-            <textarea id="pasteArea" spellcheck="false" placeholder="<!DOCTYPE html>
-<html>
-  <head><title>My app</title></head>
-  <body><h1>Hello</h1></body>
-</html>"></textarea>
-            <div class="row" style="margin-top:10px"><button class="btn btn-primary" id="usePaste">Use this HTML</button></div>
-          </div>
-          <div class="tabpane" id="pane-url">
-            <label class="f" for="urlInput">Page address</label>
-            <input type="text" id="urlInput" placeholder="https://example.com" spellcheck="false">
-            <div class="row" style="margin-top:10px"><button class="btn btn-primary" id="fetchUrl">Fetch page</button></div>
-            <div class="note">Most sites block a browser from reading their pages directly. If that happens here, open the page, save it with <b>Ctrl+S</b> and drop the file in the first tab. That always works.</div>
-          </div>
-        </div>
-      </section>
-
-      <section class="card">
-        <div class="card-h"><h2>2 · App settings</h2><span class="hint">Goes into the manifest</span></div>
-        <div class="card-b">
-          <div class="two">
-            <div class="field"><label class="f" for="appName">App name</label><input type="text" id="appName" value="My App" maxlength="40"></div>
-            <div class="field"><label class="f" for="pkgId">Package id</label><input type="text" id="pkgId" value="com.amer.myapp" spellcheck="false"></div>
-          </div>
-          <div id="pkgWarn"></div>
-          <div class="two">
-            <div class="field"><label class="f" for="verName">Version</label><input type="text" id="verName" value="1.0.0"></div>
-            <div class="field"><label class="f" for="verCode">Version code</label><input type="text" id="verCode" value="1" inputmode="numeric"></div>
-          </div>
-          <div class="two">
-            <div class="field"><label class="f" for="orient">Orientation</label>
-              <select id="orient"><option value="portrait">Portrait</option><option value="landscape">Landscape</option><option value="sensor">Follow the device</option></select>
-            </div>
-            <div class="field"><label class="f" for="bgColor">Splash background</label>
-              <div class="row"><input type="color" id="bgColor" value="#ffffff"><input type="text" id="bgHex" value="#ffffff" spellcheck="false"></div>
-            </div>
-          </div>
-          <div class="field"><label class="f">Accent</label>
-            <div class="swatches" id="swatches"></div>
-          </div>
-          <div class="field"><label class="f">App icon</label>
-            <div class="iconbox">
-              <div class="iconprev" id="iconPrev"></div>
-              <div style="flex:1;min-width:0">
-                <div class="row" style="flex-wrap:wrap">
-                  <button class="btn btn-ghost" id="iconUploadBtn" style="padding:8px 12px;font-size:12.5px">Upload PNG</button>
-                  <button class="btn btn-ghost" id="iconAutoBtn" style="padding:8px 12px;font-size:12.5px">Generate</button>
-                </div>
-                <div class="note" style="margin-top:6px">Generated from the first letter, in every density Android needs.</div>
+            <div class="tabpane on" id="pane-file">
+              <div class="drop" id="drop" tabindex="0" role="button" aria-label="Choose or drop an HTML file">
+                <div class="drop-ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M12 16V4m0 0L7.5 8.5M12 4l4.5 4.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 15v3.2A1.8 1.8 0 005.8 20h12.4A1.8 1.8 0 0020 18.2V15" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></div>
+                <b>Drop your .html file here</b>
+                <span>or tap to choose it · one file, up to 8 MB</span>
+              </div>
+              <input type="file" id="fileInput" accept=".html,.htm,text/html" hidden>
+              <div class="row" style="margin-top:var(--s-3)">
+                <button class="btn btn--ghost" id="sampleBtn">Load a sample page</button>
+                <button class="btn btn--ghost" id="clearBtn">Clear</button>
               </div>
             </div>
-            <input type="file" id="iconInput" accept="image/*" hidden>
+            <div class="tabpane" id="pane-paste">
+              <label class="label" for="pasteArea">Your HTML</label>
+              <textarea class="input" id="pasteArea" spellcheck="false" style="min-height:170px" placeholder="&lt;!DOCTYPE html&gt;&#10;&lt;html&gt;&#10;  &lt;head&gt;&lt;title&gt;My app&lt;/title&gt;&lt;/head&gt;&#10;  &lt;body&gt;&lt;h1&gt;Hello&lt;/h1&gt;&lt;/body&gt;&#10;&lt;/html&gt;"></textarea>
+              <div class="row" style="margin-top:var(--s-3)"><button class="btn btn--primary" id="usePaste">Use this HTML</button></div>
+            </div>
+            <div class="tabpane" id="pane-url">
+              <label class="label" for="urlInput">Page address</label>
+              <input class="input" type="text" id="urlInput" placeholder="https://example.com" spellcheck="false">
+              <div class="row" style="margin-top:var(--s-3)"><button class="btn btn--primary" id="fetchUrl">Fetch page</button></div>
+              <p class="note" style="margin-top:var(--s-3)">Most sites block a browser from reading their pages directly. If that happens, open the page, save it with <b>Ctrl+S</b> and drop the file in the first tab. That always works.</p>
+            </div>
           </div>
-          <div class="two">
-            <label class="switch"><input type="checkbox" id="optOffline" checked> Keep the page offline</label>
-            <label class="switch"><input type="checkbox" id="optFull"> Full screen</label>
-            <label class="switch"><input type="checkbox" id="optBack" checked> Back button goes back in the app</label>
-            <label class="switch"><input type="checkbox" id="optSplash" checked> Splash screen</label>
-          </div>
-          <div class="row" style="margin-top:14px">
-            <button class="btn btn-primary" id="buildBtn" style="flex:1">
+        </section>
+
+        <section class="panel reveal">
+          <div class="panel-h"><h2>2 · App settings</h2><span class="grow"></span><span class="hint">Goes into the manifest</span></div>
+          <div class="panel-b">
+            <div class="grid-2">
+              <label class="field"><span class="label">App name</span><input class="input" type="text" id="appName" value="My App" maxlength="40"></label>
+              <label class="field"><span class="label">Package id</span><input class="input" type="text" id="pkgId" value="com.amer.myapp" spellcheck="false"></label>
+            </div>
+            <div id="pkgWarn"></div>
+            <div class="grid-2" style="margin-top:var(--s-3)">
+              <label class="field"><span class="label">Version</span><input class="input" type="text" id="verName" value="1.0.0"></label>
+              <label class="field"><span class="label">Version code</span><input class="input" type="text" id="verCode" value="1" inputmode="numeric"></label>
+            </div>
+            <div class="grid-2">
+              <label class="field"><span class="label">Orientation</span>
+                <select class="select" id="orient"><option value="portrait">Portrait</option><option value="landscape">Landscape</option><option value="sensor">Follow the device</option></select>
+              </label>
+              <div class="field"><span class="label">Splash background</span>
+                <div class="row"><input type="color" id="bgColor" value="#ffffff" aria-label="Splash background colour"><input class="input" type="text" id="bgHex" value="#ffffff" spellcheck="false"></div>
+              </div>
+            </div>
+            <div class="field"><span class="label">Accent</span><div class="swatches" id="swatches"></div></div>
+            <div class="field"><span class="label">App icon</span>
+              <div class="iconbox">
+                <div class="iconprev" id="iconPrev"></div>
+                <div style="flex:1;min-width:0">
+                  <div class="row">
+                    <button class="btn btn--ghost btn--sm" id="iconUploadBtn">Upload PNG</button>
+                    <button class="btn btn--ghost btn--sm" id="iconAutoBtn">Generate</button>
+                  </div>
+                  <p class="note" style="margin-top:6px">Generated from the first letter, in every density Android needs.</p>
+                </div>
+              </div>
+              <input type="file" id="iconInput" accept="image/*" hidden>
+            </div>
+            <div class="grid-2">
+              <label class="switch"><input type="checkbox" id="optOffline" checked> Keep the page offline</label>
+              <label class="switch"><input type="checkbox" id="optFull"> Full screen</label>
+              <label class="switch"><input type="checkbox" id="optBack" checked> Back button navigates</label>
+              <label class="switch"><input type="checkbox" id="optSplash" checked> Splash screen</label>
+            </div>
+            <button class="btn btn--primary btn--lg" id="buildBtn" style="width:100%;margin-top:var(--s-4)">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M13 2L4.5 13.5H11l-1 8.5 8.5-11.5H12l1-8.5z" fill="currentColor"/></svg>
-              Build the packages
+              <span id="buildLabel">Build the packages</span>
             </button>
+            <p class="note" style="text-align:center;margin-top:var(--s-2)">or press <span class="kbd">Ctrl</span> <span class="kbd">Enter</span></p>
           </div>
-        </div>
-      </section>
+        </section>
+      </div>
+
+      <div class="col">
+        <section class="panel reveal sticky">
+          <div class="panel-h"><h2>Live preview</h2><span class="grow"></span><span class="hint" id="previewHint">Sample</span></div>
+          <div class="phone-wrap">
+            <div class="phone" id="phone">
+              <div class="screen"><div class="notch"></div>
+                <iframe id="preview" title="App preview" sandbox="allow-scripts allow-forms allow-modals allow-popups"></iframe>
+                <div class="empty" id="previewEmpty" style="position:absolute;inset:0;padding:var(--s-5)">
+                  <div class="empty-ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none"><rect x="6" y="2.5" width="12" height="19" rx="3" stroke="currentColor" stroke-width="1.8"/></svg></div>
+                  <b>Your page shows here</b>
+                  <span>Load an HTML file and it appears in this phone, exactly as the app will show it.</span>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="phone-bar">
+            <div class="seg">
+              <button class="on" data-orient="portrait">Portrait</button>
+              <button data-orient="landscape">Landscape</button>
+            </div>
+          </div>
+        </section>
+
+      </div>
     </div>
 
-    <div class="col">
-      <section class="card">
-        <div class="card-h"><h2>Live preview</h2><span class="hint" id="previewHint">Sample</span></div>
-        <div class="phone-wrap">
-          <div class="phone" id="phone">
-            <div class="screen"><div class="notch"></div><iframe id="preview" title="App preview" sandbox="allow-scripts allow-forms allow-modals allow-popups"></iframe>
-              <div class="empty" id="previewEmpty"><div><b>Your page shows here</b>Load an HTML file and it appears in this phone, exactly as the app will show it.</div></div>
-            </div>
+    <section class="panel reveal outpanel" id="how">
+        <div class="panel-h"><h2>3 · What you get</h2><span class="grow"></span><span class="hint" id="outHint">Build first</span></div>
+        <div class="panel-b">
+        <div class="out">
+          <div class="outcard" id="pwaCard">
+            <h3>Web app package <span class="tag now">installs in seconds</span></h3>
+            <p>Manifest, service worker and icons. Put the folder on any free host, open the link on the phone and Chrome offers <b>Install</b>. No build tools.</p>
+            <button class="btn btn--dark" id="dlPwa" style="width:100%" disabled>Download web app (.zip)</button>
+            <div class="meta" id="pwaMeta"></div>
           </div>
-        </div>
-        <div class="phone-bar">
-          <button class="chip on" data-orient="portrait">Portrait</button>
-          <button class="chip" data-orient="landscape">Landscape</button>
-        </div>
-      </section>
-
-      <section class="card">
-        <div class="card-h"><h2>3 · What you get</h2><span class="hint" id="outHint">Build first</span></div>
-        <div class="card-b">
-          <div class="out">
-            <div class="outcard" id="pwaCard">
-              <h3>Web app package <span class="tag now">installs in seconds</span></h3>
-              <p>Manifest, service worker and icons. Put the folder on any free host, open the link on the phone and Chrome offers <b>Install</b>. No build tools.</p>
-              <button class="btn btn-dark btn-block" id="dlPwa" disabled>Download web app (.zip)</button>
-              <div class="meta" id="pwaMeta"></div>
-            </div>
-            <div class="outcard" id="apkCard">
-              <h3>Android Studio project <span class="tag build">one build step</span></h3>
-              <p>A complete Gradle project: WebView activity, manifest, icons, splash, your page in <code>assets/</code>. One build turns it into an APK or an AAB for Google Play.</p>
-              <button class="btn btn-primary btn-block" id="dlApk" disabled>Download Android project (.zip)</button>
-              <pre class="cmd" id="cmdBox"><b>gradle assembleDebug</b>   → app/build/outputs/apk/debug/app-debug.apk
+          <div class="outcard" id="apkCard">
+            <h3>Android Studio project <span class="tag build">one build step</span></h3>
+            <p>A complete Gradle project: WebView activity, manifest, icons, splash, your page in <code>assets/</code>. One command turns it into an APK or an AAB for Google Play.</p>
+            <button class="btn btn--primary" id="dlApk" style="width:100%" disabled>Download Android project (.zip)</button>
+            <pre class="cmd" id="cmdBox"><b>gradle assembleDebug</b>   → app/build/outputs/apk/debug/app-debug.apk
 <b>gradle bundleRelease</b>   → app/build/outputs/bundle/release/app-release.aab</pre>
-              <div class="meta" id="apkMeta"></div>
-            </div>
+            <div class="meta" id="apkMeta"></div>
           </div>
-          <div class="note" id="honest"><b>Straight answer:</b> a browser cannot compile Kotlin or Java, so nobody can hand you a signed APK from a web page. What this page can do honestly: write the entire project for you, so the build is one command instead of a day of setup. The web-app package needs no build at all.</div>
-          <div id="fileList" class="files"></div>
-          <pre class="viewer" id="viewer" hidden></pre>
+        </div>
+        <p class="note" id="honest" style="margin-top:var(--s-4)"><b>Straight answer:</b> a browser cannot compile Kotlin or Java, so no web page can hand you a signed APK. What WrapKit does honestly is write the entire project for you, so the build is one command instead of a day of setup. The web-app package needs no build at all.</p>
+        <div class="files" id="fileList"></div>
+        <pre class="viewer" id="viewer" hidden></pre>
         </div>
       </section>
-    </div>
+    <footer class="site">
+      <span>WrapKit · built by <b>Amer Karim</b></span>
+      <span>Files never leave this tab. Nothing is uploaded.</span>
+    </footer>
   </div>
+</main>
 
-  <footer>
-    <span>WrapKit · built by <b>Amer Karim</b></span>
-    <span>Files never leave this tab. Nothing is uploaded.</span>
-  </footer>
+<div class="sheet" id="shortcutSheet">
+  <div class="sheet-box">
+    <h3>Keyboard shortcuts</h3>
+    <p>Everything here works with the page focused.</p>
+    <div class="sheet-row"><span>Build both packages</span><span class="keys"><span class="kbd">Ctrl</span><span class="kbd">Enter</span></span></div>
+    <div class="sheet-row"><span>Open an HTML file</span><span class="keys"><span class="kbd">Ctrl</span><span class="kbd">O</span></span></div>
+    <div class="sheet-row"><span>Load the sample page</span><span class="keys"><span class="kbd">Ctrl</span><span class="kbd">L</span></span></div>
+    <div class="sheet-row"><span>Switch upload / paste / URL</span><span class="keys"><span class="kbd">1</span><span class="kbd">2</span><span class="kbd">3</span></span></div>
+    <div class="sheet-row"><span>Close this sheet</span><span class="keys"><span class="kbd">Esc</span></span></div>
+  </div>
 </div>
-<div class="toast" id="toast"></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
 <script>
 /* ---------- tiny helpers ---------- */
 const $ = (s, r = document) => r.querySelector(s);
@@ -895,7 +996,7 @@ function extOf(n) { const m = n.match(/\.([a-z0-9]+)$/i); return m ? m[1].toLowe
 function renderFiles(list, totalBytes, label) {
   const box = $('#fileList'); box.innerHTML = '';
   const head = document.createElement('div');
-  head.style.cssText = 'font-size:11.5px;color:var(--ink-3);padding:2px 0 8px;letter-spacing:.06em;text-transform:uppercase;font-weight:700';
+  head.className = 'fhead';
   head.textContent = label + ' · ' + list.length + ' files · ' + kb(totalBytes) + ' unpacked';
   box.appendChild(head);
   list.forEach((f) => {
@@ -921,10 +1022,14 @@ async function build() {
   const cfg = readCfg();
   if (!state.html.trim()) { toast('Load an HTML page first'); $('#fileInput').click(); return; }
   if (!pkgValid(cfg.pkg)) { toast('Fix the package id first'); $('#pkgId').focus(); return; }
-  const btn = $('#buildBtn');
-  const label = btn.innerHTML;
-  btn.disabled = true; btn.innerHTML = 'Writing the project…';
+  const btn = $('#buildBtn'), lbl = $('#buildLabel');
+  btn.disabled = true;
+  if (!btn.querySelector('.spin')) btn.insertAdjacentHTML('afterbegin', '<span class="spin"></span>');
+  const steps = ['Reading your page', 'Generating icons', 'Writing Gradle files', 'Packing the zips'];
+  let si = 0;
+  lbl.textContent = steps[0] + '…';
   $('#outHint').textContent = 'Working…';
+  const ticker = setInterval(() => { si = Math.min(steps.length - 1, si + 1); lbl.textContent = steps[si] + '…'; }, 420);
   try {
     const letter = (cfg.name.trim()[0] || 'A').toUpperCase();
     const AND = [['mdpi', 48], ['hdpi', 72], ['xhdpi', 96], ['xxhdpi', 144], ['xxxhdpi', 192]];
@@ -962,7 +1067,9 @@ async function build() {
   } catch (err) {
     toast('Something went wrong: ' + err.message);
   } finally {
-    btn.disabled = false; btn.innerHTML = label;
+    clearInterval(ticker);
+    const sp = btn.querySelector('.spin'); if (sp) sp.remove();
+    btn.disabled = false; lbl.textContent = 'Build the packages';
   }
 }
 
@@ -1064,8 +1171,8 @@ function wire() {
   };
   $('#iconAutoBtn').onclick = () => { state.iconBytes = null; drawPreviewIcon(); toast('Icon generated from the name'); };
 
-  $$('.chip').forEach((c) => c.onclick = () => {
-    $$('.chip').forEach((x) => x.classList.toggle('on', x === c));
+  $$('.seg button').forEach((c) => c.onclick = () => {
+    $$('.seg button').forEach((x) => x.classList.toggle('on', x === c));
     const o = c.dataset.orient;
     $('#orient').value = o;
     $('#phone').classList.toggle('land', o === 'landscape');
@@ -1073,7 +1180,7 @@ function wire() {
   });
   $('#orient').onchange = () => {
     const o = $('#orient').value === 'landscape' ? 'landscape' : 'portrait';
-    $$('.chip').forEach((x) => x.classList.toggle('on', x.dataset.orient === o));
+    $$('.seg button').forEach((x) => x.classList.toggle('on', x.dataset.orient === o));
     $('#phone').classList.toggle('land', o === 'landscape');
   };
 
@@ -1088,9 +1195,30 @@ function wire() {
     save();
   };
 
+  const sheet = $('#shortcutSheet');
+  const openSheet = () => sheet.classList.add('on');
+  const closeSheet = () => sheet.classList.remove('on');
+  $('#shortcutsBtn').onclick = openSheet;
+  sheet.addEventListener('click', (e) => { if (e.target === sheet) closeSheet(); });
+  $('#heroSample').onclick = () => { $('#sampleBtn').click(); document.getElementById('work').scrollIntoView({ behavior: 'smooth', block: 'start' }); };
+
   document.addEventListener('keydown', (e) => {
-    if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); build(); }
+    const typing = /^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement || {}).tagName || '');
+    const mod = e.ctrlKey || e.metaKey;
+    if (mod && e.key === 'Enter') { e.preventDefault(); build(); return; }
+    if (mod && e.key.toLowerCase() === 'o') { e.preventDefault(); $('#fileInput').click(); return; }
+    if (mod && e.key.toLowerCase() === 'l') { e.preventDefault(); $('#sampleBtn').click(); return; }
+    if (e.key === 'Escape') { closeSheet(); return; }
+    if (e.key === '?' && !typing) { e.preventDefault(); openSheet(); return; }
+    if (!typing && !mod && ['1', '2', '3'].includes(e.key)) { const t = $$('.tabs button')[Number(e.key) - 1]; if (t) t.click(); }
   });
+
+  if ('IntersectionObserver' in window) {
+    const io = new IntersectionObserver((entries) => {
+      entries.forEach((en) => { if (en.isIntersecting) { en.target.classList.add('in'); io.unobserve(en.target); } });
+    }, { rootMargin: '0px 0px -40px 0px', threshold: 0.05 });
+    $$('.reveal').forEach((el) => io.observe(el));
+  } else { $$('.reveal').forEach((el) => el.classList.add('in')); }
 
   ['#appName', '#pkgId', '#verName', '#verCode', '#orient', '#optOffline', '#optFull', '#optBack', '#optSplash'].forEach((sel) => {
     $(sel).addEventListener('change', save);
@@ -1156,7 +1284,7 @@ wire();
 drawPreviewIcon();
 setHtml(SAMPLE, 'sample.html', 'Sample page');
 $('#pkgId').oninput();
-if ($('#orient').value === 'landscape') { $('#phone').classList.add('land'); $$('.chip').forEach((x) => x.classList.toggle('on', x.dataset.orient === 'landscape')); }
+if ($('#orient').value === 'landscape') { $('#phone').classList.add('land'); $$('.seg button').forEach((x) => x.classList.toggle('on', x.dataset.orient === 'landscape')); }
 </script>
 </body>
 </html>
